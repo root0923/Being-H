@@ -7,22 +7,23 @@ DATASET_REGISTRY = {
     'libero_posttrain': LeRobotIterableDataset,
     'robocasa_human_posttrain': LeRobotIterableDataset,
     'uni_posttrain': LeRobotIterableDataset,
+    'so101_posttrain': LeRobotIterableDataset
 }
 
 
 DATASET_INFO = {
     'libero_posttrain': {
         'libero_spatial': {
-            'dataset_path': "/share/dataset/beingh_posttrain/libero/IPEC-COMMUNITY/libero_spatial_no_noops_1.0.0_lerobot",
+            'dataset_path': "/storage/robotics/code/Being-H/assets/datasets/libero/libero_spatial_no_noops_1.0.0_lerobot",
         },
         'libero_object': {
-            'dataset_path': "/share/dataset/beingh_posttrain/libero/IPEC-COMMUNITY/libero_object_no_noops_1.0.0_lerobot",
+            'dataset_path': "/storage/robotics/code/Being-H/assets/datasets/libero/libero_object_no_noops_1.0.0_lerobot",
         },
         'libero_goal': {
-            'dataset_path': "/share/dataset/beingh_posttrain/libero/IPEC-COMMUNITY/libero_goal_no_noops_1.0.0_lerobot",
+            'dataset_path': "/storage/robotics/code/Being-H/assets/datasets/libero/libero_goal_no_noops_1.0.0_lerobot",
         },
         'libero_10': {
-            'dataset_path': "/share/dataset/beingh_posttrain/libero/IPEC-COMMUNITY/libero_10_no_noops_1.0.0_lerobot",
+            'dataset_path': "/storage/robotics/code/Being-H/assets/datasets/libero/libero_10_no_noops_1.0.0_lerobot",
         },
     },
 
@@ -277,4 +278,10 @@ DATASET_INFO = {
             'subtask': 'single_panda_gripper.TurnSinkSpout',
         },
     },  
+
+    'so101_posttrain': {
+        'Jezetek/v20/ElectricalBox2': {
+            'dataset_path': "/root/.cache/huggingface/lerobot/Jezetek/v20/ElectricalBox2",
+        },
+    },
 }

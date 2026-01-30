@@ -7,9 +7,9 @@ export NCCL_IB_DISABLE=0
 export NO_ALBUMENTATIONS_UPDATE=1
 
 # ============ Model and Data Paths ============
-PRETRAIN_MODEL="/assets/models/InternVL3_5-2B"
-EXPERT_MODEL="/assets/models/Qwen3-0.6B"
-RESUME_ROOT="/assets/models/beingh" # root path for pretrained Being-H05 models
+PRETRAIN_MODEL="/storage/robotics/code/Being-H/assets/models/InternVL3_5-2B"
+EXPERT_MODEL="/storage/robotics/code/Being-H/assets/models/Qwen3-0.6B"
+RESUME_ROOT="/storage/robotics/code/Being-H/assets/models/beingh" # root path for pretrained Being-H05 models
 RESUME_MODEL="Being-H05-2B"
 RESUME_PATH="${RESUME_ROOT}/${RESUME_MODEL}"
 EMBODIMENT="libero"
@@ -71,7 +71,7 @@ USE_INFERENCE_PREFIX_OVERWRITE=True
 
 # ============ Output Configuration ============
 MODEL_NAME="post-${EMBODIMENT_DATASET}_${RESUME_MODEL}_freeze_mllm-${FREEZE_MLLM}_chunk-${ACTION_CHUNK_LENGTH}_mpg-${USE_MPG}_lambda-${MPG_LAMBDA}_proj-${MPG_NUM_PROJECTIONS}_refine-${MPG_REFINEMENT_ITERS}_rtc-${USE_TRAINING_TIME_RTC}_d-${SIMULATED_DELAY}_$(date +%Y%m%d_%H%M%S)"
-OUTPUT_DIR="/path/to/save/${MODEL_NAME}"
+OUTPUT_DIR="/outputs/${MODEL_NAME}"
 LOG_DIR="results/tensorboard/post"
 LOG_FILE="${OUTPUT_DIR}/training.log"  # Store log in output directory
 

@@ -278,8 +278,168 @@ class RobocasaHumanDataConfig(BaseDataConfig):
 
         return ComposedModalityTransform(transforms=transforms)
 
+class BiSOFollowerDataConfig(BaseDataConfig):
+    """
+    Configuration for Bi-SO Follower robot (dual-arm, joint space control)
+    Dataset: Jezetek/v20/button
+    - Left arm: 5 joints + 1 gripper (indices 0-5)
+    - Right arm: 5 joints + 1 gripper (indices 6-11)
+    - Total: 12 dimensions
+    - Cameras: left_handeye, left_front, right_handeye, right_global
+    - Task: press the red button
+    """
+    VIDEO_KEYS = ['video.left_handeye', 'video.left_front', 'video.right_handeye', 'video.right_global']
+    VIDEO_SOURCE_COLUMNS = {
+        'video.left_handeye': 'observation.images.left_handeye',
+        'video.left_front': 'observation.images.left_front', 
+        'video.right_handeye': 'observation.images.right_handeye',
+        'video.right_global': 'observation.images.right_global',
+    }
+
+    STATE_KEYS = [
+        'state.left_arm_joints',
+        'state.left_gripper',
+        'state.right_arm_joints',
+        'state.right_gripper',
+    ]
+
+    ACTION_KEYS = [
+        'action.left_arm_joints',
+        'action.left_gripper',
+        'action.right_arm_joints',
+        'action.right_gripper',
+    ]
+
+    # 映射到200维统一动作空间
+    UNIFIED_MAPPING: Dict[str, Tuple[int, int]] = {
+        # State mapping
+        'state.left_arm_joints': (57, 62),      # 左臂5个关节 -> 维度57-61
+        'state.left_gripper': (19, 20),         # 左夹爪 -> 维度19
+        'state.right_arm_joints': (50, 55),     # 右臂5个关节 -> 维度50-54
+        'state.right_gripper': (18, 19),        # 右夹爪 -> 维度18
+
+        # Action mapping (same as state)
+        'action.left_arm_joints': (57, 62),
+        'action.left_gripper': (19, 20),
+        'action.right_arm_joints': (50, 55),
+        'action.right_gripper': (18, 19),
+    }
+
+    LANGUAGE_KEYS = ['language.instruction']
+
+    state_normalization_modes = {
+        # 关节空间使用min_max归一化
+        'state.left_arm_joints': 'min_max',
+        'state.left_gripper': 'binary',
+        'state.right_arm_joints': 'min_max',
+        'state.right_gripper': 'binary',
+    }
+
+    action_normalization_modes = {
+        'action.left_arm_joints': 'min_max',
+        'action.left_gripper': 'binary',
+        'action.right_arm_joints': 'min_max',
+        'action.right_gripper': 'binary',
+    }
+
+    def get_feature_meta(self):
+        return {
+            'state.left_arm_joints': ("5-d left arm joint positions (shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll)", 5),
+            'state.left_gripper': ("1-d left gripper position", 1),
+            'state.right_arm_joints': ("5-d right arm joint positions (shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll)", 5),
+            'state.right_gripper': ("1-d right gripper position", 1),
+            'action.left_arm_joints': ("5-d left arm joint positions", 5),
+            'action.left_gripper': ("1-d left gripper position", 1),
+            'action.right_arm_joints': ("5-d right arm joint positions", 5),
+            'action.right_gripper': ("1-d right gripper position", 1),
+        }
+
+    def define_modalities(self) -> Dict[str, ModalityDef]:
+        """
+        Extract modalities from Parquet columns.
+        原始数据格式 (12维):
+        [0]: left_shoulder_pan.pos
+        [1]: left_shoulder_lift.pos
+        [2]: left_elbow_flex.pos
+        [3]: left_wrist_flex.pos
+        [4]: left_wrist_roll.pos
+        [5]: left_gripper.pos
+        [6]: right_shoulder_pan.pos
+        [7]: right_shoulder_lift.pos
+        [8]: right_elbow_flex.pos
+        [9]: right_wrist_flex.pos
+        [10]: right_wrist_roll.pos
+        [11]: right_gripper.pos
+        """
+        modalities = {
+            'language.instruction': ModalityDef(source_column='task_index', start=0, end=0),
+
+            # State modalities
+            'state.left_arm_joints': ModalityDef(
+                source_column='observation.state',
+                start=0, end=5,
+                absolute=True
+            ),
+            'state.left_gripper': ModalityDef(
+                source_column='observation.state',
+                start=5, end=6,
+                absolute=True
+            ),
+            'state.right_arm_joints': ModalityDef(
+                source_column='observation.state',
+                start=6, end=11,
+                absolute=True
+            ),
+            'state.right_gripper': ModalityDef(
+                source_column='observation.state',
+                start=11, end=12,
+                absolute=True
+            ),
+
+            # Action modalities
+            'action.left_arm_joints': ModalityDef(
+                source_column='action',
+                start=0, end=5,
+                absolute=True  # 关节空间使用绝对位置
+            ),
+            'action.left_gripper': ModalityDef(
+                source_column='action',
+                start=5, end=6,
+                absolute=True
+            ),
+            'action.right_arm_joints': ModalityDef(
+                source_column='action',
+                start=6, end=11,
+                absolute=True
+            ),
+            'action.right_gripper': ModalityDef(
+                source_column='action',
+                start=11, end=12,
+                absolute=True
+            ),
+        }
+        modalities = self.add_video_modality(modalities)
+        return modalities
+
+    def get_transforms(self) -> ModalityTransform:
+        transforms = [
+            StateActionToTensor(apply_to=self.STATE_KEYS),
+            StateActionTransform(
+                apply_to=self.STATE_KEYS,
+                normalization_modes=self.state_normalization_modes,
+            ),
+
+            StateActionToTensor(apply_to=self.ACTION_KEYS),
+            StateActionTransform(
+                apply_to=self.ACTION_KEYS,
+                normalization_modes=self.action_normalization_modes,
+            ),
+        ]
+        return ComposedModalityTransform(transforms=transforms)
+
 
 DATA_CONFIG_MAP = {
     "libero_nonorm": LiberoNoNormDataConfig,
     "robocasa_human": RobocasaHumanDataConfig,
+    "bi_so_follower": BiSOFollowerDataConfig,
 }
